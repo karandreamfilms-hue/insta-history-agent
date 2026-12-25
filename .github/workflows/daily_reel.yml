@@ -1,0 +1,103 @@
+name: Daily Instagram History+News Reel Agent
+
+on:
+  # Runs automatically TWICE a day (10:00 AM IST & 6:30 PM IST) — 100% FREE!
+  schedule:
+    - cron: "30 4 * * *"
+    - cron: "0 13 * * *"
+  # Allows manual 1-click run from GitHub Actions tab
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "Topic mode"
+        required: false
+        default: "mix"
+        type: choice
+        options:
+          - mix
+          - history
+          - news_history
+          - news
+      topic:
+        description: "Optional custom topic (leave blank for auto-trending)"
+        required: false
+        default: ""
+      upload:
+        description: "Auto-upload to Instagram?"
+        required: false
+        default: true
+        type: boolean
+
+permissions:
+  contents: write
+
+jobs:
+  generate-and-upload:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: Install ffmpeg & crisp display fonts
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg fonts-lato fonts-liberation fonts-dejavu-core
+
+      - name: Install Python dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Run AI Agent (Research -> Hindi Voice -> 2D/Mix Video -> IG Upload)
+        env:
+          CHANNEL_NAME: ${{ secrets.CHANNEL_NAME || 'ItihasXNews' }}
+          CHANNEL_HANDLE: ${{ secrets.CHANNEL_HANDLE || '@itihasxnews' }}
+          TTS_VOICE: ${{ secrets.TTS_VOICE || 'hi-IN-MadhurNeural' }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          CLOUDINARY_CLOUD_NAME: ${{ secrets.CLOUDINARY_CLOUD_NAME }}
+          CLOUDINARY_API_KEY: ${{ secrets.CLOUDINARY_API_KEY }}
+          CLOUDINARY_API_SECRET: ${{ secrets.CLOUDINARY_API_SECRET }}
+          IG_USER_ID: ${{ secrets.IG_USER_ID }}
+          IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
+          AUTO_UPLOAD: ${{ github.event.inputs.upload != 'false' && 'true' || 'false' }}
+        run: |
+          ARGS="--mode ${{ github.event.inputs.mode || 'mix' }}"
+          if [ -n "${{ github.event.inputs.topic }}" ]; then
+            ARGS="$ARGS --topic \"${{ github.event.inputs.topic }}\""
+          fi
+          if [ "${{ github.event.inputs.upload }}" = "false" ]; then
+            ARGS="$ARGS --dry-run"
+          else
+            ARGS="$ARGS --upload"
+          fi
+          eval python main.py $ARGS
+
+      - name: Upload rendered Reel artifact for backup/inspection
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: generated-reel-${{ github.run_number }}
+          path: |
+            output/*/reel.mp4
+            output/*/cover.jpg
+            output/*/ig_caption.txt
+            output/*/storyboard.json
+          retention-days: 7
+
+      - name: Commit updated posted_topics.json memory (no duplicate topics)
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add state/posted_topics.json
+          if ! git diff --cached --quiet; then
+            git commit -m "chore: update posted topics memory [skip ci]"
+            git push
+          fi
