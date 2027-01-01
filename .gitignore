@@ -9,3 +9,8 @@ output/*
 *.wav
 *.tmp
 .DS_Store
+
+android-ceo-hq/build/
+android-ceo-hq/dist/
+*.apk
+*.jks

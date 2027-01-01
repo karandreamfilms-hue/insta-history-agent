@@ -1,0 +1,1685 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<title>ItihasXNews — CEO Virtual Office v2</title>
+<style>
+  :root {
+    --bg: #070b14;
+    --panel: rgba(14, 20, 34, 0.95);
+    --panel-border: rgba(255, 255, 255, 0.10);
+    --gold: #f5b942;
+    --cyan: #38bdf8;
+    --violet: #a78bfa;
+    --pink: #f472b6;
+    --green: #10b981;
+    --red: #ef4444;
+    --text: #f8fafc;
+    --muted: #94a3b8;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: var(--bg); color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+    user-select: none;
+  }
+  .app {
+    display: flex; flex-direction: column;
+    width: 100%; height: 100dvh; max-width: 560px; margin: 0 auto;
+    position: relative;
+    background: radial-gradient(circle at 50% 0%, #16203a 0%, #070b14 60%);
+    box-shadow: 0 0 60px rgba(0,0,0,0.75);
+  }
+
+  /* ---- Top CEO HUD ---- */
+  .topbar {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 9px 12px 8px;
+    background: linear-gradient(180deg, rgba(7,11,20,0.97), rgba(7,11,20,0.78));
+    border-bottom: 1px solid var(--panel-border);
+    z-index: 20; gap: 6px;
+  }
+  .brand { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .brand-badge {
+    width: 32px; height: 32px; border-radius: 9px;
+    background: linear-gradient(135deg, #f5b942, #e0533a);
+    display: grid; place-items: center;
+    font-weight: 900; font-size: 12px; color: #0a0e17;
+    box-shadow: 0 0 14px rgba(245,185,66,0.35); flex-shrink: 0;
+  }
+  .brand-text { min-width: 0; }
+  .brand-title {
+    font-size: 13px; font-weight: 800; letter-spacing: 0.3px;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .brand-sub { font-size: 10px; color: var(--muted); display: flex; align-items: center; gap: 5px; }
+  .live-dot {
+    width: 6.5px; height: 6.5px; border-radius: 50%; background: var(--green);
+    box-shadow: 0 0 7px var(--green); animation: pulseDot 1.6s infinite;
+  }
+  .live-dot.demo { background: var(--gold); box-shadow: 0 0 7px var(--gold); }
+  .live-dot.paused { background: var(--red); box-shadow: 0 0 7px var(--red); animation: none; }
+  @keyframes pulseDot { 0%,100% { transform: scale(1); opacity: 1; } 50% { transform: scale(0.7); opacity: 0.5; } }
+  .top-actions { display: flex; align-items: center; gap: 5px; flex-shrink: 0; }
+  .chip-btn {
+    border: 1px solid var(--panel-border);
+    background: rgba(255,255,255,0.06);
+    color: var(--text); font-size: 10.5px; font-weight: 800;
+    padding: 5px 8px; border-radius: 999px; cursor: pointer;
+    display: inline-flex; align-items: center; gap: 3px;
+  }
+  .chip-btn.active { border-color: var(--gold); color: var(--gold); background: rgba(245,185,66,0.13); }
+  .chip-btn.turbo { border-color: #f97316; color: #fb923c; background: rgba(249,115,22,0.18); }
+
+  /* ---- Main Stage ---- */
+  .stage { flex: 1; position: relative; overflow: hidden; min-height: 0; }
+  canvas#officeCanvas { width: 100%; height: 100%; display: block; touch-action: manipulation; }
+
+  /* ---- Floating Ticker Strip ---- */
+  .ticker {
+    position: absolute; left: 10px; right: 10px; top: 8px;
+    display: flex; align-items: center; gap: 7px;
+    background: rgba(10, 15, 28, 0.84); backdrop-filter: blur(8px);
+    border: 1px solid rgba(245,185,66,0.28); border-radius: 12px;
+    padding: 5px 9px; font-size: 10.5px; z-index: 10; pointer-events: none;
+  }
+  .ticker-tag {
+    background: var(--gold); color: #0b101b; font-weight: 900;
+    padding: 2px 6px; border-radius: 6px; font-size: 9px; letter-spacing: 0.4px; flex-shrink: 0;
+  }
+  .ticker-tag.paused { background: var(--red); color: #fff; }
+  .ticker-tag.coffee { background: #b45309; color: #fef3c7; }
+  .ticker-msg { color: #e2e8f0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: 1; }
+  .ticker-stat { font-weight: 800; color: var(--gold); flex-shrink: 0; font-size: 10px; }
+
+  /* ---- Roster Pills ---- */
+  .roster-hint {
+    position: absolute; left: 10px; right: 10px; bottom: 60px;
+    display: flex; gap: 5px; overflow-x: auto; padding-bottom: 2px;
+    scrollbar-width: none; z-index: 11;
+  }
+  .roster-hint::-webkit-scrollbar { display: none; }
+  .agent-pill {
+    flex-shrink: 0; display: flex; align-items: center; gap: 5px;
+    background: rgba(10,16,30,0.85); backdrop-filter: blur(6px);
+    border: 1px solid rgba(255,255,255,0.12); border-radius: 999px;
+    padding: 4px 8px; font-size: 10px; font-weight: 700; color: #e2e8f0; cursor: pointer;
+  }
+  .agent-pill .dot { width: 6.5px; height: 6.5px; border-radius: 50%; }
+  .agent-pill.working { border-color: var(--gold); box-shadow: 0 0 10px rgba(245,185,66,0.28); }
+  .agent-pill.tired { border-color: #f97316; }
+  .agent-pill.done { border-color: var(--green); }
+  .en-txt { font-size: 9px; color: var(--muted); }
+
+  /* ---- CEO Control Bar ---- */
+  .ceo-bar {
+    position: absolute; left: 10px; right: 10px; bottom: 9px;
+    display: flex; align-items: center; gap: 6px; z-index: 12;
+  }
+  .btn-launch {
+    flex: 1; border: none; border-radius: 13px; padding: 11px 12px;
+    background: linear-gradient(135deg, #f5b942 0%, #ef4444 100%);
+    color: #0b0f19; font-weight: 900; font-size: 12.5px; letter-spacing: 0.3px;
+    cursor: pointer; box-shadow: 0 7px 22px rgba(245,185,66,0.32);
+    display: flex; align-items: center; justify-content: center; gap: 6px;
+  }
+  .btn-launch:active { transform: scale(0.97); }
+  .btn-pause {
+    flex: 1; border: 1px solid rgba(245,185,66,0.65); border-radius: 13px; padding: 11px 10px;
+    background: rgba(245,185,66,0.18); color: var(--gold);
+    font-weight: 900; font-size: 12px; cursor: pointer;
+    display: flex; align-items: center; justify-content: center; gap: 5px;
+  }
+  .btn-stop {
+    flex: 0.85; border: 1px solid rgba(239,68,68,0.65); border-radius: 13px; padding: 11px 10px;
+    background: rgba(239,68,68,0.18); color: #fca5a5;
+    font-weight: 900; font-size: 12px; cursor: pointer;
+    display: flex; align-items: center; justify-content: center; gap: 5px;
+  }
+  .btn-mini {
+    border: 1px solid rgba(255,255,255,0.16);
+    background: rgba(12,18,32,0.90); backdrop-filter: blur(8px);
+    color: var(--text); border-radius: 13px; padding: 11px 12px;
+    font-size: 12px; font-weight: 700; cursor: pointer; flex-shrink: 0;
+  }
+  .hidden { display: none !important; }
+
+  /* ---- Overlay Views ---- */
+  .overlay-view {
+    position: absolute; inset: 0;
+    background: rgba(7, 11, 20, 0.97); backdrop-filter: blur(12px);
+    padding: 14px; overflow-y: auto; z-index: 18; display: none;
+  }
+  .overlay-view.show { display: block; }
+  .section-title {
+    font-size: 15px; font-weight: 800; margin-bottom: 10px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .card {
+    background: rgba(20, 27, 45, 0.90); border: 1px solid var(--panel-border);
+    border-radius: 14px; padding: 12px; margin-bottom: 10px;
+  }
+  .log-item {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 10.8px; line-height: 1.45;
+    padding: 7px 9px; border-left: 3px solid var(--gold);
+    background: rgba(9, 13, 24, 0.72); border-radius: 6px; margin-bottom: 6px;
+  }
+  .log-meta { font-size: 9.8px; color: var(--muted); margin-bottom: 2px; }
+  label.fld-lbl { display: block; font-size: 11px; color: var(--muted); font-weight: 700; margin: 9px 0 4px; }
+  input.fld, select.fld, textarea.fld {
+    width: 100%; border-radius: 10px;
+    border: 1px solid rgba(255,255,255,0.14);
+    background: #0a101f; color: var(--text);
+    padding: 9px 11px; font-size: 12.5px; outline: none; font-family: inherit;
+  }
+  textarea.fld { resize: vertical; min-height: 64px; }
+  input.fld:focus, select.fld:focus, textarea.fld:focus { border-color: var(--gold); }
+  .btn-primary {
+    width: 100%; border: none; border-radius: 11px;
+    padding: 11px; margin-top: 11px;
+    background: var(--gold); color: #0a0e17;
+    font-weight: 800; font-size: 12.5px; cursor: pointer;
+  }
+  .btn-ghost {
+    width: 100%; border: 1px solid var(--panel-border); border-radius: 11px;
+    padding: 9px; margin-top: 7px;
+    background: rgba(255,255,255,0.05); color: var(--text);
+    font-weight: 700; font-size: 12px; cursor: pointer;
+  }
+  .quick-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .q-chip {
+    border: 1px solid rgba(245,185,66,0.35); background: rgba(245,185,66,0.09);
+    color: #fde68a; border-radius: 999px; padding: 4px 9px; font-size: 10.5px; font-weight: 700; cursor: pointer;
+  }
+  .idea-row { display: flex; flex-direction: column; gap: 6px; }
+  .idea-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+  .idea-title { font-size: 13px; font-weight: 800; color: #f8fafc; }
+  .idea-note { font-size: 11.5px; color: #cbd5e1; line-height: 1.4; }
+  .idea-actions { display: flex; gap: 6px; margin-top: 4px; }
+  .idea-btn {
+    flex: 1; border: none; border-radius: 9px; padding: 8px; font-size: 11.5px; font-weight: 800; cursor: pointer;
+  }
+  .idea-btn.send { background: linear-gradient(135deg, #f5b942, #f97316); color: #0a0e17; }
+  .idea-btn.del { flex: 0 0 42px; background: rgba(239,68,68,0.16); color: #fca5a5; }
+
+  /* ---- Agent Inspector Drawer ---- */
+  .drawer-backdrop {
+    position: absolute; inset: 0; background: rgba(0,0,0,0.56);
+    z-index: 30; display: none; align-items: flex-end;
+  }
+  .drawer-backdrop.show { display: flex; }
+  .drawer {
+    width: 100%; max-height: 76%;
+    background: linear-gradient(180deg, #151e34, #0b101e);
+    border-top: 1px solid rgba(255,255,255,0.16);
+    border-radius: 22px 22px 0 0; padding: 14px 16px 20px; overflow-y: auto;
+    animation: slideUp 0.2s ease-out;
+  }
+  @keyframes slideUp { from { transform: translateY(28px); opacity: 0.5; } to { transform: translateY(0); opacity: 1; } }
+  .drawer-handle { width: 42px; height: 4px; border-radius: 99px; background: rgba(255,255,255,0.22); margin: 0 auto 12px; }
+  .agent-hdr { display: flex; align-items: center; gap: 11px; margin-bottom: 10px; }
+  .agent-orb { width: 44px; height: 44px; border-radius: 13px; display: grid; place-items: center; font-size: 21px; flex-shrink: 0; }
+  .status-pill {
+    margin-left: auto; font-size: 9.5px; font-weight: 900; padding: 4px 8px;
+    border-radius: 999px; text-transform: uppercase; background: rgba(148,163,184,0.18); color: #cbd5e1;
+  }
+  .status-pill.working { background: rgba(245,185,66,0.2); color: var(--gold); }
+  .status-pill.done { background: rgba(16,185,129,0.2); color: var(--green); }
+  .status-pill.tired, .status-pill.break { background: rgba(249,115,22,0.22); color: #fb923c; }
+  .status-pill.error { background: rgba(239,68,68,0.2); color: var(--red); }
+  .pbar { width: 100%; height: 7px; border-radius: 99px; background: rgba(255,255,255,0.08); overflow: hidden; margin: 5px 0 9px; }
+  .pbar > div { height: 100%; border-radius: 99px; transition: width 0.25s; }
+  .mini-stat-row { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); font-weight: 700; }
+  .dr-btn-row { display: flex; gap: 7px; margin: 8px 0 10px; }
+  .output-box {
+    background: #080c17; border: 1px solid rgba(255,255,255,0.09); border-radius: 10px;
+    padding: 9px; font-size: 11.5px; line-height: 1.48; color: #e2e8f0; margin-bottom: 10px; white-space: pre-wrap;
+  }
+
+  /* ---- 5-Tab Bottom Navigation ---- */
+  .bottomnav {
+    display: grid; grid-template-columns: repeat(5, 1fr);
+    background: rgba(8, 12, 22, 0.98); border-top: 1px solid var(--panel-border);
+    padding: 6px 2px max(8px, env(safe-area-inset-bottom)); z-index: 25;
+  }
+  .nav-btn {
+    border: none; background: transparent; color: var(--muted);
+    display: flex; flex-direction: column; align-items: center; gap: 2px;
+    padding: 4px 2px; font-size: 9.8px; font-weight: 700; cursor: pointer; position: relative;
+  }
+  .nav-btn span.ico { font-size: 16px; }
+  .nav-btn.active { color: var(--gold); }
+  .nav-badge {
+    position: absolute; top: 1px; right: 16%; min-width: 14px; height: 14px;
+    border-radius: 99px; background: var(--gold); color: #0a0e17;
+    font-size: 8.5px; font-weight: 900; display: grid; place-items: center; padding: 0 3px;
+  }
+  .run-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .run-title { font-size: 12.5px; font-weight: 800; }
+  .run-sub { font-size: 10.5px; color: var(--muted); margin-top: 2px; }
+  .badge-sm { font-size: 9.5px; font-weight: 800; padding: 3px 8px; border-radius: 99px; }
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- TOP HUD -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-badge">HQ</div>
+      <div class="brand-text">
+        <div class="brand-title">ItihasXNews • CEO HQ v2</div>
+        <div class="brand-sub">
+          <span class="live-dot demo" id="modeDot"></span>
+          <span id="modeLabel">SIMULATION</span>
+          <span>•</span>
+          <span id="clockTxt">--:--</span>
+        </div>
+      </div>
+    </div>
+    <div class="top-actions">
+      <button class="chip-btn active" id="speedBtn" onclick="cycleSpeed()" title="Change office speed">⚡ 1×</button>
+      <button class="chip-btn active" id="sfxBtn" onclick="toggleSfx()">🔊</button>
+    </div>
+  </header>
+
+  <!-- MAIN STAGE -->
+  <main class="stage">
+    <canvas id="officeCanvas"></canvas>
+
+    <!-- Live Ticker -->
+    <div class="ticker">
+      <span class="ticker-tag" id="tickerTag">HQ IDLE</span>
+      <span class="ticker-msg" id="tickerMsg">Tap START MISSION or send a 💡 Idea to watch agents walk & work!</span>
+      <span class="ticker-stat" id="activeCount">0/5</span>
+    </div>
+
+    <!-- Tappable Agent Pills with live Energy % -->
+    <div class="roster-hint" id="rosterPills"></div>
+
+    <!-- CEO Control Bar (changes dynamically when mission is running!) -->
+    <div class="ceo-bar" id="ceoBarIdle">
+      <button class="btn-launch" id="launchBtn" onclick="startMission()">
+        <span>▶</span><span id="launchText">START MISSION</span>
+      </button>
+      <button class="btn-mini" onclick="switchTab('ideas')" title="Send new idea">💡</button>
+      <button class="btn-mini" onclick="openMissionModal()" title="Customize mission">⚙️</button>
+    </div>
+    <div class="ceo-bar hidden" id="ceoBarRunning">
+      <button class="btn-pause" id="pauseBtn" onclick="togglePause()">⏸ PAUSE</button>
+      <button class="btn-stop" onclick="stopMission()">⏹ STOP</button>
+      <button class="btn-mini" onclick="cycleSpeed()" id="speedBtnMini">⚡ 1×</button>
+    </div>
+
+    <!-- IDEAS BOX VIEW -->
+    <section class="overlay-view" id="view-ideas">
+      <div class="section-title">
+        <span>💡 CEO Idea Box</span>
+        <span style="font-size:11px;color:var(--gold);" id="ideaCountTxt">0 saved</span>
+      </div>
+      <div class="card">
+        <div style="font-size:11.5px;color:#cbd5e1;line-height:1.45;">
+          Aapke paas koi naya topic ya viral idea hai? Yahan likho aur seedha <strong>Riya (Trend Scout)</strong> ko bhej do — woh chalke team ko brief karegi!
+        </div>
+        <label class="fld-lbl">Idea / Video Topic</label>
+        <input class="fld" id="ideaInput" placeholder="e.g. Chola Empire ki secret Navy kahani" />
+        <label class="fld-lbl">Hook / Note for Agents (Optional)</label>
+        <textarea class="fld" id="ideaNote" placeholder="e.g. Start with shocking fact + timeline + Hindi voice with energetic tone"></textarea>
+        <div style="display:flex;gap:8px;">
+          <div style="flex:1;">
+            <label class="fld-lbl">Category</label>
+            <select class="fld" id="ideaMode">
+              <option value="mix">Mix (History + News)</option>
+              <option value="history">History</option>
+              <option value="news_history">News + History</option>
+              <option value="news">Trending News</option>
+            </select>
+          </div>
+          <div style="flex:1;">
+            <label class="fld-lbl">Auto Upload?</label>
+            <select class="fld" id="ideaUpload">
+              <option value="false">Preview First</option>
+              <option value="true">Auto Upload IG</option>
+            </select>
+          </div>
+        </div>
+        <div class="quick-chips">
+          <button class="q-chip" onclick="fillIdea('Taj Mahal ke chhupaye hue facts')">Taj Mahal Secrets</button>
+          <button class="q-chip" onclick="fillIdea('1991 India Economic Crisis Explained')">1991 Crisis</button>
+          <button class="q-chip" onclick="fillIdea('ISRO Gaganyaan Mission History & Future')">Gaganyaan</button>
+          <button class="q-chip" onclick="fillIdea('Chola Empire: Duniya ki sabse powerful Navy')">Chola Navy</button>
+        </div>
+        <div style="display:flex;gap:8px;margin-top:4px;">
+          <button class="btn-ghost" style="margin-top:10px;" onclick="saveIdeaOnly()">+ Save Queue</button>
+          <button class="btn-primary" style="margin-top:10px;" onclick="saveAndDispatchIdea()">🚀 Send Now</button>
+        </div>
+      </div>
+      <div style="font-size:11px;font-weight:800;color:var(--gold);margin:10px 0 6px;">SAVED IDEAS QUEUE</div>
+      <div id="ideasList"></div>
+    </section>
+
+    <!-- LIVE FEED VIEW -->
+    <section class="overlay-view" id="view-feed">
+      <div class="section-title">
+        <span>📡 All-Agent Live Terminal</span>
+        <button class="chip-btn" onclick="clearLogs()">Clear</button>
+      </div>
+      <div id="globalLogs"></div>
+    </section>
+
+    <!-- HISTORY / RUNS VIEW -->
+    <section class="overlay-view" id="view-history">
+      <div class="section-title">
+        <span>🎬 Published & Cloud Runs</span>
+        <button class="chip-btn" onclick="refreshGitHubRuns()">↻ Refresh</button>
+      </div>
+      <div id="runsContainer"></div>
+    </section>
+
+    <!-- CONNECT GITHUB VIEW -->
+    <section class="overlay-view" id="view-connect">
+      <div class="section-title"><span>🔗 Connect Real GitHub HQ</span></div>
+      <div class="card">
+        <div style="font-size:11.5px;color:#cbd5e1;line-height:1.5;">
+          Connect karne ke baad ye virtual office aapke <strong>real GitHub Actions cloud agent</strong> se live sync hoga. Token sirf aapke phone ke local storage mein save hota hai.
+        </div>
+        <label class="fld-lbl">GitHub Repository (owner/repo)</label>
+        <input class="fld" id="cfgRepo" value="karandreamfilms-hue/insta-history-agent" />
+        <label class="fld-lbl">Workflow File</label>
+        <input class="fld" id="cfgWorkflow" value="daily_reel.yml" />
+        <label class="fld-lbl">GitHub Personal Access Token (optional, for Trigger)</label>
+        <input class="fld" id="cfgToken" type="password" placeholder="ghp_... (repo + actions scope)" />
+        <label class="fld-lbl">Default Topic Mode</label>
+        <select class="fld" id="cfgMode">
+          <option value="mix">Mix (History + Trending News)</option>
+          <option value="history">History Only</option>
+          <option value="news_history">News + History Angle</option>
+          <option value="news">Trending News Only</option>
+        </select>
+        <button class="btn-primary" onclick="saveConnection()">Save & Sync Live Office</button>
+        <button class="btn-ghost" onclick="disconnectGitHub()">Switch to Offline Simulation</button>
+      </div>
+      <div class="card" style="font-size:11px;color:var(--muted);line-height:1.55;">
+        <strong style="color:var(--gold);">Zero-Cost Tip:</strong> Public repo runs bina token ke bhi dikh jaate hain. Token add karne par <strong>START MISSION</strong> aur <strong>Idea Box → Send Now</strong> seedha cloud mein naya Reel trigger karte hain!
+      </div>
+    </section>
+
+    <!-- AGENT INSPECTOR DRAWER -->
+    <div class="drawer-backdrop" id="agentDrawer" onclick="closeDrawer(event)">
+      <div class="drawer" onclick="event.stopPropagation()">
+        <div class="drawer-handle"></div>
+        <div class="agent-hdr">
+          <div class="agent-orb" id="drOrb"></div>
+          <div style="min-width:0;">
+            <div style="font-size:15.5px;font-weight:900;" id="drName"></div>
+            <div style="font-size:11px;color:var(--muted);" id="drRole"></div>
+          </div>
+          <span class="status-pill" id="drStatus">IDLE</span>
+        </div>
+        <div style="font-size:11.8px;color:#e2e8f0;margin-bottom:4px;" id="drTask"></div>
+        <div class="mini-stat-row"><span>TASK PROGRESS</span><span id="drProgTxt">0%</span></div>
+        <div class="pbar"><div id="drBar" style="width:0%"></div></div>
+        <div class="mini-stat-row"><span>AGENT ENERGY (CHAI LEVEL)</span><span id="drEnergyTxt">100%</span></div>
+        <div class="pbar"><div id="drEnergyBar" style="width:100%;background:#10b981;"></div></div>
+        <div class="dr-btn-row">
+          <button class="chip-btn active" style="flex:1;justify-content:center;padding:8px;" onclick="sendSelectedAgentCoffee()">☕ Send on Chai Break</button>
+          <button class="chip-btn" style="flex:1;justify-content:center;padding:8px;" onclick="boostSelectedAgent()">⚡ Pep Talk (+35%)</button>
+        </div>
+        <div style="font-size:10px;font-weight:800;color:var(--gold);letter-spacing:0.5px;margin-bottom:4px;">LIVE WORK OUTPUT</div>
+        <div class="output-box" id="drOutput">Waiting for mission...</div>
+        <div style="font-size:10px;font-weight:800;color:var(--muted);letter-spacing:0.5px;margin-bottom:4px;">AGENT CONSOLE</div>
+        <div id="drLogs"></div>
+        <button class="btn-ghost" onclick="forceCloseDrawer()">Close Inspector</button>
+      </div>
+    </div>
+
+    <!-- CUSTOM MISSION MODAL -->
+    <div class="drawer-backdrop" id="missionModal" onclick="closeMissionModal(event)">
+      <div class="drawer" onclick="event.stopPropagation()">
+        <div class="drawer-handle"></div>
+        <div style="font-size:15px;font-weight:900;margin-bottom:5px;">🎯 CEO Mission Orders</div>
+        <div style="font-size:11.5px;color:var(--muted);margin-bottom:8px;">Quick customize your next AI Reel mission:</div>
+        <label class="fld-lbl">Mode</label>
+        <select class="fld" id="msMode">
+          <option value="mix">Mix (History + News)</option>
+          <option value="history">History On This Day</option>
+          <option value="news_history">News + Historical Root</option>
+          <option value="news">Breaking Trends</option>
+        </select>
+        <label class="fld-lbl">Custom Topic (blank = Auto-Trending)</label>
+        <input class="fld" id="msTopic" placeholder="e.g. ISRO Chandrayaan-3 History" />
+        <label class="fld-lbl">Auto-Upload to Instagram?</label>
+        <select class="fld" id="msUpload">
+          <option value="false">Dry Run (Preview First)</option>
+          <option value="true">Yes — Auto Publish Reel</option>
+        </select>
+        <button class="btn-primary" onclick="launchCustomMission()">🚀 Dispatch Agents Now</button>
+        <button class="btn-ghost" onclick="document.getElementById('missionModal').classList.remove('show')">Cancel</button>
+      </div>
+    </div>
+  </main>
+
+  <!-- 5-TAB BOTTOM NAVIGATION -->
+  <nav class="bottomnav">
+    <button class="nav-btn active" data-tab="office" onclick="switchTab('office')"><span class="ico">🏢</span><span>Office</span></button>
+    <button class="nav-btn" data-tab="ideas" onclick="switchTab('ideas')"><span class="ico">💡</span><span>Ideas</span><span class="nav-badge hidden" id="ideaNavBadge">0</span></button>
+    <button class="nav-btn" data-tab="feed" onclick="switchTab('feed')"><span class="ico">📡</span><span>Feed</span></button>
+    <button class="nav-btn" data-tab="history" onclick="switchTab('history')"><span class="ico">🎬</span><span>Reels</span></button>
+    <button class="nav-btn" data-tab="connect" onclick="switchTab('connect')"><span class="ico">⚙️</span><span>Connect</span></button>
+  </nav>
+</div>
+
+<script>
+// =========================================================================
+// PROCEDURAL WEB AUDIO SFX
+// =========================================================================
+let sfxEnabled = true;
+let audioCtx = null;
+function ensureAudio() {
+  if (!audioCtx && (window.AudioContext || window.webkitAudioContext)) {
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  }
+  if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(()=>{});
+}
+function playTone(freq, dur=0.07, type='sine', vol=0.036) {
+  if (!sfxEnabled) return;
+  try {
+    ensureAudio(); if (!audioCtx) return;
+    const o = audioCtx.createOscillator();
+    const g = audioCtx.createGain();
+    o.type = type; o.frequency.value = freq;
+    g.gain.setValueAtTime(vol, audioCtx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + dur);
+    o.connect(g); g.connect(audioCtx.destination);
+    o.start(); o.stop(audioCtx.currentTime + dur);
+  } catch (e) {}
+}
+function playHandoffSfx() { playTone(523, 0.1, 'triangle', 0.045); setTimeout(()=>playTone(659, 0.12, 'triangle', 0.045), 75); }
+function playCoffeeSfx() { playTone(440, 0.08, 'sine', 0.03); setTimeout(()=>playTone(587, 0.12, 'sine', 0.03), 90); }
+function playTypeTick() { playTone(165 + Math.random()*115, 0.022, 'square', 0.008); }
+function playStopSfx() { playTone(320, 0.12, 'sawtooth', 0.025); setTimeout(()=>playTone(210, 0.18, 'sawtooth', 0.025), 90); }
+function playSuccessFanfare() { [523, 659, 784, 1046].forEach((f, i)=> setTimeout(()=> playTone(f, 0.22, 'triangle', 0.05), i*85)); }
+function toggleSfx() {
+  sfxEnabled = !sfxEnabled;
+  const b = document.getElementById('sfxBtn');
+  b.textContent = sfxEnabled ? '🔊' : '🔇';
+  b.classList.toggle('active', sfxEnabled);
+}
+function haptic(ms=22) {
+  try {
+    if (window.AndroidBridge && window.AndroidBridge.vibrate) window.AndroidBridge.vibrate(ms);
+    else if (navigator.vibrate) navigator.vibrate(ms);
+  } catch(e){}
+}
+
+// =========================================================================
+// AGENTS, WALKING KINEMATICS, FATIGUE / ENERGY, SPEED, PAUSE/STOP
+// =========================================================================
+const AGENTS = [
+  {
+    id: 'researcher', name: 'Riya', role: 'Trend Scout • News & History',
+    emoji: '🔎', color: '#38bdf8', shirt: '#0284c7', hair: '#1e293b', style: 'ponytail',
+    skin: '#f1c27d', glasses: true,
+    deskRel: { x: 0.25, y: 0.40 },
+    status: 'idle', progress: 0, energy: 94, task: 'Monitoring Google Trends IN & Wikipedia...',
+    bubble: 'Ready to scout!', output: 'Standing by for fresh History + News trends.',
+    logs: [], monitorType: 'news',
+    // Walking / animation state
+    px: 0, py: 0, walker: null, carrying: null, walkPhase: 0, coffeeTimer: 0
+  },
+  {
+    id: 'scriptwriter', name: 'Aarav', role: 'Script Writer • Hindi + Hinglish',
+    emoji: '✍️', color: '#a78bfa', shirt: '#6d28d9', hair: '#0f172a', style: 'hoodie',
+    skin: '#d99b66', beard: true,
+    deskRel: { x: 0.75, y: 0.40 },
+    status: 'idle', progress: 0, energy: 86, task: 'Waiting for research packet...',
+    bubble: 'Pen ready!', output: 'Will draft 7-scene Hindi narration + Hinglish captions.',
+    logs: [], monitorType: 'script',
+    px: 0, py: 0, walker: null, carrying: null, walkPhase: 0, coffeeTimer: 0
+  },
+  {
+    id: 'voiceover', name: 'Kavya', role: 'Voice & Music • edge-tts Studio',
+    emoji: '🎙️', color: '#f472b6', shirt: '#be185d', hair: '#1f1620', style: 'bun',
+    skin: '#f0b884', headphones: true,
+    deskRel: { x: 0.25, y: 0.585 },
+    status: 'idle', progress: 0, energy: 78, task: 'Sound booth calibrated (hi-IN-MadhurNeural).',
+    bubble: 'Mic check OK', output: 'Synthesizing neural Hindi voiceover & D-minor score.',
+    logs: [], monitorType: 'audio',
+    px: 0, py: 0, walker: null, carrying: null, walkPhase: 0, coffeeTimer: 0
+  },
+  {
+    id: 'renderer', name: 'Kabir', role: '2D/3D Studio • FFmpeg 1080×1920',
+    emoji: '🎬', color: '#f5b942', shirt: '#b45309', hair: '#18181b', style: 'cap',
+    skin: '#c68642',
+    deskRel: { x: 0.75, y: 0.585 },
+    status: 'idle', progress: 0, energy: 66, task: 'Render engine warmed up (30fps H.264).',
+    bubble: 'GPU idle', output: 'Builds Ken Burns frames, timelines, news cards & captions.',
+    logs: [], monitorType: 'video',
+    px: 0, py: 0, walker: null, carrying: null, walkPhase: 0, coffeeTimer: 0
+  },
+  {
+    id: 'uploader', name: 'Dev', role: 'Social Launch • Instagram Graph API',
+    emoji: '🚀', color: '#10b981', shirt: '#047857', hair: '#111827', style: 'blazer',
+    skin: '#e0ac69', glasses: true,
+    deskRel: { x: 0.50, y: 0.745 },
+    status: 'idle', progress: 0, energy: 92, task: 'Connected to Cloudinary + IG Graph API.',
+    bubble: 'Ready to launch!', output: 'Publishes 9:16 Reel + cover thumbnail + hashtags.',
+    logs: [], monitorType: 'social',
+    px: 0, py: 0, walker: null, carrying: null, walkPhase: 0, coffeeTimer: 0
+  }
+];
+
+const PIPELINE_LINKS = [[0, 1], [1, 2], [2, 3], [3, 4]];
+
+let globalLogs = [];
+let packets = [];
+let confetti = [];
+let smoke = [];
+let rocket = null;
+let selectedAgentId = null;
+let lastTypeSfx = 0;
+
+// Speed / Pause / Mission Engine
+let speedMult = 1;       // 1, 2, or 3
+let missionRunning = false;
+let missionPaused = false;
+let missionSteps = [];
+let missionStepIdx = -1;
+let stepElapsedMs = 0;
+let missionTopicObj = null;
+let missionMode = 'mix';
+let missionUpload = false;
+let missionHalfLogged = false;
+let isCloudMode = false;
+let cloudPollTimer = null;
+
+// Config & Persistence
+const CFG = {
+  repo: localStorage.getItem('hq_repo') || 'karandreamfilms-hue/insta-history-agent',
+  workflow: localStorage.getItem('hq_workflow') || 'daily_reel.yml',
+  token: localStorage.getItem('hq_token') || '',
+  mode: localStorage.getItem('hq_mode') || 'mix',
+};
+let localHistory = JSON.parse(localStorage.getItem('hq_history') || '[]');
+if (!localHistory.length) {
+  localHistory = [{ title: 'ISRO Chandrayaan-3: Cycle se Moon tak', status: 'sample', time: 'Sample Build', meta: '1080×1920 • 66.9s • Hindi + Hinglish' }];
+}
+let savedIdeas = JSON.parse(localStorage.getItem('hq_ideas') || '[]');
+if (!savedIdeas.length) {
+  savedIdeas = [{ id: 1, title: 'Chola Empire: Duniya ki sabse powerful Navy', note: 'Start with a dramatic map hook + timeline!', mode: 'history', upload: false }];
+}
+
+function escapeHtml(s) { return String(s).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); }
+function toast(msg) {
+  setTicker('CEO', msg);
+  if (window.AndroidBridge && window.AndroidBridge.toast) window.AndroidBridge.toast(msg);
+}
+function openExternal(url) {
+  if (!url) return;
+  if (window.AndroidBridge && window.AndroidBridge.openUrl) window.AndroidBridge.openUrl(url);
+  else window.open(url, '_blank');
+}
+function setTicker(tag, msg, cls='') {
+  const tg = document.getElementById('tickerTag');
+  tg.textContent = tag;
+  tg.className = `ticker-tag ${cls}`;
+  document.getElementById('tickerMsg').textContent = msg;
+}
+function addLog(agent, msg) {
+  const ts = new Date().toLocaleTimeString('en-IN', { hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  const entry = { ts, agent: agent.name, color: agent.color, msg };
+  agent.logs.unshift(entry); agent.logs = agent.logs.slice(0, 14);
+  globalLogs.unshift(entry); globalLogs = globalLogs.slice(0, 70);
+  renderLogsUI();
+  if (selectedAgentId === agent.id) updateDrawer();
+}
+function setAgentState(agent, status, progress, task, bubble, output) {
+  agent.status = status;
+  if (progress !== undefined) agent.progress = Math.max(0, Math.min(100, progress));
+  if (task) agent.task = task;
+  if (bubble) agent.bubble = bubble;
+  if (output) agent.output = output;
+  updateRosterUI();
+  if (selectedAgentId === agent.id) updateDrawer();
+}
+
+// =========================================================================
+// WALKING / COFFEE BREAK BEHAVIORS
+// =========================================================================
+function deskPos(agent) { return { x: cw * agent.deskRel.x, y: ch * agent.deskRel.y }; }
+function seatPos(agent) {
+  const dw = Math.min(144, cw * 0.38);
+  const p = deskPos(agent);
+  return { x: p.x - dw * 0.21, y: p.y - 24 };
+}
+function coffeePos() {
+  const wallH = ch * 0.265;
+  return { x: cw - 42, y: wallH + 40 };
+}
+
+function walkTo(agent, tx, ty, phase, carrying=null, onArrive=null) {
+  const s = seatPos(agent);
+  if (!agent.walker) { agent.px = s.x; agent.py = s.y; }
+  agent.walker = { tx, ty, phase, onArrive };
+  agent.carrying = carrying;
+}
+
+function sendAgentForCoffee(agent, reason='Tired! Taking a quick chai break...') {
+  if (agent.walker && agent.walker.phase === 'to_coffee') return;
+  if (agent.status === 'break') return;
+  const cp = coffeePos();
+  agent.prevStatusBeforeBreak = agent.status;
+  setAgentState(agent, 'break', agent.progress, reason, '😴 Chai break!');
+  addLog(agent, reason);
+  playCoffeeSfx();
+  walkTo(agent, cp.x, cp.y, 'to_coffee', '☕', () => {
+    agent.coffeeTimer = 2.6;
+    agent.bubble = '☕ Sipping chai...';
+    setTicker('CHAI BREAK', `${agent.name} thak gaya tha — coffee pi raha hai!`, 'coffee');
+    if (selectedAgentId === agent.id) updateDrawer();
+  });
+}
+
+function sendAgentWithHandoff(fromAgent, toAgent, label='📄', onDeliver=null) {
+  const target = seatPos(toAgent);
+  const stopX = target.x + (fromAgent.deskRel.x < toAgent.deskRel.x ? -24 : 24);
+  const stopY = target.y + 18;
+  fromAgent.bubble = `Walking → ${toAgent.name}`;
+  addLog(fromAgent, `Walking over to hand off work to ${toAgent.name}...`);
+  walkTo(fromAgent, stopX, stopY, 'handoff', label, () => {
+    spawnPacket(AGENTS.indexOf(fromAgent), AGENTS.indexOf(toAgent), label);
+    playHandoffSfx();
+    haptic(18);
+    if (onDeliver) onDeliver();
+    const home = seatPos(fromAgent);
+    walkTo(fromAgent, home.x, home.y, 'returning', null, () => {
+      fromAgent.walker = null;
+      fromAgent.carrying = null;
+      if (fromAgent.status === 'done') fromAgent.bubble = 'Done! ✅';
+      // Check if agent got tired after finishing!
+      if (fromAgent.energy < 38) sendAgentForCoffee(fromAgent, 'Exhausted after handoff — grabbing chai!');
+    });
+  });
+}
+
+function sendSelectedAgentCoffee() {
+  const a = AGENTS.find(x => x.id === selectedAgentId);
+  if (!a) return;
+  sendAgentForCoffee(a, 'CEO gave a fresh chai/coffee break!');
+  forceCloseDrawer();
+}
+function boostSelectedAgent() {
+  const a = AGENTS.find(x => x.id === selectedAgentId);
+  if (!a) return;
+  a.energy = Math.min(100, a.energy + 35);
+  a.bubble = '⚡ Energized!';
+  addLog(a, 'CEO pep talk received! Energy boosted +35%!');
+  playHandoffSfx();
+  updateRosterUI(); updateDrawer();
+}
+
+// =========================================================================
+// SPEED / PAUSE / STOP CONTROLS
+// =========================================================================
+function cycleSpeed() {
+  speedMult = speedMult === 1 ? 2 : speedMult === 2 ? 3 : 1;
+  const label = speedMult === 3 ? '🔥 3×' : speedMult === 2 ? '⚡ 2×' : '⚡ 1×';
+  ['speedBtn', 'speedBtnMini'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) { el.textContent = label; el.classList.toggle('turbo', speedMult >= 2); }
+  });
+  haptic(15);
+  if (missionRunning) toast(`Office speed set to ${speedMult}×!`);
+}
+
+function syncControlBar() {
+  document.getElementById('ceoBarIdle').classList.toggle('hidden', missionRunning);
+  document.getElementById('ceoBarRunning').classList.toggle('hidden', !missionRunning);
+  const pb = document.getElementById('pauseBtn');
+  if (pb) pb.textContent = missionPaused ? '▶ RESUME' : '⏸ PAUSE';
+  updateModeBadge();
+}
+
+function togglePause() {
+  if (!missionRunning) return;
+  missionPaused = !missionPaused;
+  if (missionPaused) {
+    setTicker('PAUSED', 'CEO ne kaam roka hai. RESUME dabakar continue karo.', 'paused');
+    playStopSfx();
+  } else {
+    setTicker('RESUMED', `Agents back at ${speedMult}× speed!`);
+    playHandoffSfx();
+  }
+  syncControlBar();
+}
+
+function stopMission() {
+  if (!missionRunning) return;
+  missionRunning = false;
+  missionPaused = false;
+  isCloudMode = false;
+  if (cloudPollTimer) { clearTimeout(cloudPollTimer); cloudPollTimer = null; }
+  missionSteps = []; missionStepIdx = -1; stepElapsedMs = 0;
+  AGENTS.forEach(a => {
+    if (a.status === 'working' || a.status === 'break') {
+      setAgentState(a, 'idle', 0, 'Stopped by CEO.', 'Paused/Idle');
+    }
+    if (a.walker) {
+      const h = seatPos(a);
+      walkTo(a, h.x, h.y, 'returning', null, () => { a.walker = null; a.carrying = null; });
+    }
+  });
+  playStopSfx(); haptic(40);
+  setTicker('STOPPED', 'CEO ne mission rok diya. Naya start karne ke liye ready!');
+  syncControlBar();
+}
+
+// =========================================================================
+// IDEA BOX (Save, Queue, Dispatch straight to Riya!)
+// =========================================================================
+function persistIdeas() {
+  localStorage.setItem('hq_ideas', JSON.stringify(savedIdeas));
+  const badge = document.getElementById('ideaNavBadge');
+  badge.textContent = savedIdeas.length;
+  badge.classList.toggle('hidden', savedIdeas.length === 0);
+  document.getElementById('ideaCountTxt').textContent = `${savedIdeas.length} saved`;
+}
+function fillIdea(text) { document.getElementById('ideaInput').value = text; }
+function renderIdeasUI() {
+  persistIdeas();
+  const box = document.getElementById('ideasList');
+  if (!savedIdeas.length) {
+    box.innerHTML = '<div class="card" style="font-size:11.5px;color:var(--muted);">No ideas queued yet. Add your first Reel idea above!</div>';
+    return;
+  }
+  box.innerHTML = savedIdeas.map(item => `
+    <div class="card idea-row">
+      <div class="idea-head">
+        <div>
+          <div class="idea-title">${escapeHtml(item.title)}</div>
+          <div class="run-sub">${escapeHtml(item.mode.toUpperCase())} • ${item.upload ? 'Auto IG Upload' : 'Preview First'}</div>
+        </div>
+        <span class="badge-sm" style="background:rgba(245,185,66,0.16);color:#f5b942;">IDEA</span>
+      </div>
+      ${item.note ? `<div class="idea-note">“${escapeHtml(item.note)}”</div>` : ''}
+      <div class="idea-actions">
+        <button class="idea-btn send" onclick="dispatchSavedIdea(${item.id})">🚀 Send to Agents</button>
+        <button class="idea-btn del" onclick="deleteIdea(${item.id})">🗑</button>
+      </div>
+    </div>
+  `).join('');
+}
+function saveIdeaOnly() {
+  const title = document.getElementById('ideaInput').value.trim();
+  if (!title) { toast('Pehle koi idea ya topic likho!'); return; }
+  const note = document.getElementById('ideaNote').value.trim();
+  const mode = document.getElementById('ideaMode').value;
+  const upload = document.getElementById('ideaUpload').value === 'true';
+  savedIdeas.unshift({ id: Date.now(), title, note, mode, upload });
+  document.getElementById('ideaInput').value = '';
+  document.getElementById('ideaNote').value = '';
+  renderIdeasUI();
+  playHandoffSfx();
+  toast('Idea saved to CEO queue!');
+}
+function saveAndDispatchIdea() {
+  const title = document.getElementById('ideaInput').value.trim();
+  if (!title) { toast('Pehle koi idea ya topic likho!'); return; }
+  const note = document.getElementById('ideaNote').value.trim();
+  const mode = document.getElementById('ideaMode').value;
+  const upload = document.getElementById('ideaUpload').value === 'true';
+  const id = Date.now();
+  savedIdeas.unshift({ id, title, note, mode, upload });
+  document.getElementById('ideaInput').value = '';
+  document.getElementById('ideaNote').value = '';
+  renderIdeasUI();
+  dispatchSavedIdea(id);
+}
+function deleteIdea(id) {
+  savedIdeas = savedIdeas.filter(x => x.id !== id);
+  renderIdeasUI();
+}
+function dispatchSavedIdea(id) {
+  const item = savedIdeas.find(x => x.id === id);
+  if (!item) return;
+  if (missionRunning) { toast('Mission chal raha hai — pehle STOP/finish hone do!'); switchTab('office'); return; }
+  switchTab('office');
+  // Launch glowing CEO Idea packet from CEO Lounge straight to Riya!
+  packets.push({ fromPt: { x: cw*0.5, y: ch - 115 }, to: 0, t: 0, speed: 0.032, color: '#f5b942' });
+  addLog(AGENTS[0], `💡 Received CEO Idea: "${item.title}" ${item.note ? `(${item.note})` : ''}`);
+  startMission({ mode: item.mode, topic: item.title, note: item.note, upload: item.upload });
+}
+
+// =========================================================================
+// UI HELPERS
+// =========================================================================
+function updateModeBadge() {
+  const dot = document.getElementById('modeDot');
+  const lbl = document.getElementById('modeLabel');
+  if (missionPaused) { dot.className = 'live-dot paused'; lbl.textContent = 'PAUSED BY CEO'; return; }
+  const live = Boolean(CFG.token);
+  dot.className = live ? 'live-dot' : 'live-dot demo';
+  lbl.textContent = live ? 'LIVE GITHUB HQ' : 'SIMULATION';
+}
+function updateRosterUI() {
+  const working = AGENTS.filter(a => a.status === 'working' || a.status === 'break').length;
+  document.getElementById('activeCount').textContent = `${working}/5`;
+  document.getElementById('rosterPills').innerHTML = AGENTS.map(a => {
+    const cls = a.status === 'break' || a.energy < 38 ? 'tired' : a.status;
+    const dotCol = a.status === 'done' ? '#10b981' : a.status === 'break' ? '#f97316' : a.status === 'working' ? a.color : '#64748b';
+    return `<div class="agent-pill ${cls}" onclick="openAgent('${a.id}')">
+      <span class="dot" style="background:${dotCol}"></span>
+      <span>${a.name}</span>
+      <span class="en-txt">${Math.round(a.energy)}%</span>
+    </div>`;
+  }).join('');
+}
+function renderLogsUI() {
+  const box = document.getElementById('globalLogs');
+  box.innerHTML = globalLogs.length
+    ? globalLogs.map(l => `<div class="log-item" style="border-left-color:${l.color}"><div class="log-meta"><strong style="color:${l.color}">${l.agent}</strong> • ${l.ts}</div><div>${escapeHtml(l.msg)}</div></div>`).join('')
+    : '<div class="card" style="color:var(--muted);font-size:12px;">No activity yet. Start a mission from the Office tab!</div>';
+}
+function clearLogs() { globalLogs = []; AGENTS.forEach(a => a.logs = []); renderLogsUI(); }
+function switchTab(tab) {
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+  document.querySelectorAll('.overlay-view').forEach(v => v.classList.remove('show'));
+  if (tab !== 'office') document.getElementById(`view-${tab}`).classList.add('show');
+  if (tab === 'ideas') renderIdeasUI();
+  if (tab === 'history') refreshGitHubRuns();
+  if (tab === 'feed') renderLogsUI();
+  if (tab === 'connect') {
+    document.getElementById('cfgRepo').value = CFG.repo;
+    document.getElementById('cfgWorkflow').value = CFG.workflow;
+    document.getElementById('cfgToken').value = CFG.token;
+    document.getElementById('cfgMode').value = CFG.mode;
+  }
+}
+function openAgent(id) { selectedAgentId = id; updateDrawer(); document.getElementById('agentDrawer').classList.add('show'); haptic(12); }
+function updateDrawer() {
+  const a = AGENTS.find(x => x.id === selectedAgentId); if (!a) return;
+  document.getElementById('drOrb').textContent = a.emoji;
+  document.getElementById('drOrb').style.background = `${a.color}28`;
+  document.getElementById('drOrb').style.border = `2px solid ${a.color}`;
+  document.getElementById('drName').textContent = a.name;
+  document.getElementById('drRole').textContent = a.role;
+  const sp = document.getElementById('drStatus');
+  sp.textContent = a.status.toUpperCase();
+  sp.className = `status-pill ${a.status}`;
+  document.getElementById('drTask').textContent = a.task;
+  document.getElementById('drProgTxt').textContent = `${Math.round(a.progress)}%`;
+  const bar = document.getElementById('drBar');
+  bar.style.width = `${a.progress}%`;
+  bar.style.background = a.status === 'done' ? '#10b981' : a.color;
+  const en = Math.round(a.energy);
+  document.getElementById('drEnergyTxt').textContent = `${en}%`;
+  const eb = document.getElementById('drEnergyBar');
+  eb.style.width = `${en}%`;
+  eb.style.background = en < 35 ? '#ef4444' : en < 60 ? '#f59e0b' : '#10b981';
+  document.getElementById('drOutput').textContent = a.output;
+  document.getElementById('drLogs').innerHTML = a.logs.length
+    ? a.logs.map(l => `<div class="log-item" style="border-left-color:${a.color}"><div class="log-meta">${l.ts}</div>${escapeHtml(l.msg)}</div>`).join('')
+    : '<div style="font-size:11px;color:var(--muted);">No logs recorded yet.</div>';
+}
+function closeDrawer(e) { if (e.target.id === 'agentDrawer') forceCloseDrawer(); }
+function forceCloseDrawer() { selectedAgentId = null; document.getElementById('agentDrawer').classList.remove('show'); }
+function openMissionModal() { document.getElementById('msMode').value = CFG.mode; document.getElementById('missionModal').classList.add('show'); }
+function closeMissionModal(e) { if (e.target.id === 'missionModal') document.getElementById('missionModal').classList.remove('show'); }
+function launchCustomMission() {
+  const mode = document.getElementById('msMode').value;
+  const topic = document.getElementById('msTopic').value.trim();
+  const upload = document.getElementById('msUpload').value === 'true';
+  document.getElementById('missionModal').classList.remove('show');
+  startMission({ mode, topic, upload });
+}
+function saveConnection() {
+  CFG.repo = document.getElementById('cfgRepo').value.trim() || CFG.repo;
+  CFG.workflow = document.getElementById('cfgWorkflow').value.trim() || 'daily_reel.yml';
+  CFG.token = document.getElementById('cfgToken').value.trim();
+  CFG.mode = document.getElementById('cfgMode').value;
+  localStorage.setItem('hq_repo', CFG.repo);
+  localStorage.setItem('hq_workflow', CFG.workflow);
+  localStorage.setItem('hq_token', CFG.token);
+  localStorage.setItem('hq_mode', CFG.mode);
+  updateModeBadge();
+  toast(CFG.token ? 'Connected! Live GitHub HQ active.' : 'Saved repo! Read-only sync enabled.');
+  refreshGitHubRuns(); switchTab('office');
+}
+function disconnectGitHub() {
+  CFG.token = ''; localStorage.removeItem('hq_token');
+  document.getElementById('cfgToken').value = ''; updateModeBadge();
+  toast('Switched to Offline Simulation mode.');
+}
+
+// =========================================================================
+// MISSION EXECUTION (with tick-driven speed & pause/stop!)
+// =========================================================================
+function spawnPacket(fromIdx, toIdx, label) {
+  packets.push({ from: fromIdx, to: toIdx, t: 0, speed: 0.024, label, color: AGENTS[fromIdx].color });
+}
+function spawnCelebration(x, y) {
+  const colors = ['#f5b942', '#38bdf8', '#f472b6', '#10b981', '#a78bfa', '#ffffff'];
+  for (let i = 0; i < 46; i++) {
+    const ang = Math.random() * Math.PI * 2;
+    const spd = 2.0 + Math.random() * 5.0;
+    confetti.push({ x, y, vx: Math.cos(ang)*spd, vy: Math.sin(ang)*spd - 2.6, size: 3 + Math.random()*4, color: colors[i%colors.length], life: 1 });
+  }
+  rocket = { x, y: y - 10, vy: -2.3, alpha: 1 };
+  playSuccessFanfare(); haptic(60);
+}
+
+async function fetchRealLiveHeadline() {
+  try {
+    const today = new Date();
+    const mm = String(today.getMonth()+1).padStart(2,'0');
+    const dd = String(today.getDate()).padStart(2,'0');
+    const r = await fetch(`https://en.wikipedia.org/api/rest_v1/feed/onthisday/events/${mm}/${dd}`);
+    const j = await r.json();
+    const ev = (j.events || []).find(e => e.text && e.text.length > 30 && e.text.length < 130);
+    if (ev) return { title: `${ev.year}: ${ev.text}`, year: String(ev.year), source: 'Wikipedia On This Day (LIVE)' };
+  } catch (e) {}
+  return { title: 'ISRO: Cycle par Rocket se Chandrayaan-3 South Pole Landing tak!', year: '1963', source: 'Curated History + News Packet' };
+}
+
+async function startMission(opts = {}) {
+  if (missionRunning) return;
+  missionMode = opts.mode || CFG.mode;
+  missionUpload = Boolean(opts.upload);
+  const customTopic = opts.topic || '';
+  const ideaNote = opts.note || '';
+
+  switchTab('office');
+  missionRunning = true;
+  missionPaused = false;
+  syncControlBar();
+  AGENTS.forEach(a => setAgentState(a, 'idle', 0, 'Queued for mission...', 'Ready!'));
+
+  if (CFG.token) {
+    isCloudMode = true;
+    await triggerRealGitHubMission(missionMode, customTopic, missionUpload);
+    return;
+  }
+
+  isCloudMode = false;
+  missionTopicObj = customTopic
+    ? { title: customTopic, year: '2026', source: ideaNote ? 'CEO Idea Box' : 'CEO Custom Order', note: ideaNote }
+    : await fetchRealLiveHeadline();
+
+  missionSteps = [
+    { idx: 0, dur: 3600, carry: '📊', bubble: 'Scanning Trends!', tag: 'RESEARCH',
+      task: 'Reading Google Trends IN, News & Wikipedia...',
+      log1: `Scanning live feeds (${missionMode.toUpperCase()})...`,
+      log2: `Selected topic: "${missionTopicObj.title}"`,
+      output: `TOPIC: ${missionTopicObj.title}\nSOURCE: ${missionTopicObj.source}${ideaNote?`\nCEO NOTE: ${ideaNote}`:''}\nYEAR: ${missionTopicObj.year}` },
+    { idx: 1, dur: 3800, carry: '📝', bubble: 'Writing Hindi script!', tag: 'SCRIPTING',
+      task: 'Drafting Devanagari Hindi voiceover + Hinglish captions...',
+      log1: 'Writing 7 scenes: Hook → News → History → Timeline → Fact → Impact → CTA',
+      log2: 'Paired spoken Hindi with crisp Roman Hinglish subtitles.',
+      output: `HOOK (Hindi):\n"क्या आप जानते हैं? आज की ये कहानी इतिहास और न्यूज़ दोनों में ट्रेंड कर रही है!"\n\nCAPTION (Hinglish):\n"${missionTopicObj.title.slice(0, 68)}"` },
+    { idx: 2, dur: 3500, carry: '🎵', bubble: 'Recording voice!', tag: 'AUDIO MIX',
+      task: 'Synthesizing hi-IN-MadhurNeural + D-minor score...',
+      log1: 'edge-tts rendering crisp Hindi voice clips...',
+      log2: 'Mixed copyright-free documentary score + whoosh SFX.',
+      output: `VOICE: hi-IN-MadhurNeural (Free)\nMUSIC: Synthesized D-Minor Score\nSYNC: Word-level Hinglish timing locked` },
+    { idx: 3, dur: 4200, carry: '🎞️', bubble: 'Rendering 1080×1920!', tag: 'RENDERING',
+      task: 'Compositing 2D/2.5D Ken Burns scenes, timeline & captions...',
+      log1: 'Fetched Wikimedia visuals + dark gold vignette...',
+      log2: 'FFmpeg encoded 1080×1920 @ 30fps H.264/AAC Reel!',
+      output: `VIDEO: output/reel.mp4\nSPEC: 1080×1920 • 30fps • H.264/AAC\nSTYLE: 2D + 2.5D Mix + Gold Particles` },
+    { idx: 4, dur: 3000, carry: '🚀', bubble: missionUpload ? 'Uploading to IG!' : 'Saving preview!', tag: missionUpload ? 'UPLOAD' : 'FINISH',
+      task: missionUpload ? 'Publishing via Official Meta IG Graph API...' : 'Dry-run complete — saving MP4 & cover...',
+      log1: missionUpload ? 'Uploading temp HTTPS file to Cloudinary...' : 'Saved reel.mp4, cover.jpg, ig_caption.txt',
+      log2: missionUpload ? 'SUCCESS! Reel live on Instagram!' : 'Preview ready! ₹0 cost.',
+      output: missionUpload ? 'STATUS: LIVE ON INSTAGRAM ✅\nAPI: Official Graph API v22.0' : 'STATUS: PREVIEW READY ✅\nCOST: ₹0 (100% Free)' }
+  ];
+
+  missionStepIdx = 0;
+  stepElapsedMs = 0;
+  missionHalfLogged = false;
+  enterStep(0);
+}
+
+function enterStep(sIdx) {
+  const st = missionSteps[sIdx];
+  const a = AGENTS[st.idx];
+  setTicker(st.tag, `${a.name}: ${st.task}`);
+  setAgentState(a, 'working', 12, st.task, st.bubble, st.output);
+  addLog(a, st.log1);
+}
+
+function tickMission(dtMs) {
+  if (!missionRunning || missionPaused || isCloudMode || missionStepIdx < 0) return;
+  const st = missionSteps[missionStepIdx];
+  const a = AGENTS[st.idx];
+
+  // If agent stepped out for coffee break, wait politely until back at desk!
+  if (a.status === 'break') return;
+
+  stepElapsedMs += dtMs * speedMult;
+  const p = Math.min(1, stepElapsedMs / st.dur);
+  a.progress = Math.round(12 + p * 88);
+  // Drain energy while working!
+  a.energy = Math.max(8, a.energy - (dtMs * speedMult) * 0.0052);
+  if (p >= 0.52 && !missionHalfLogged) {
+    missionHalfLogged = true;
+    addLog(a, st.log2);
+  }
+  if (selectedAgentId === a.id) updateDrawer();
+  updateRosterUI();
+
+  if (p >= 1) {
+    setAgentState(a, 'done', 100, 'Task completed ✅', 'Done! ✅', st.output);
+    const nextIdx = missionStepIdx + 1;
+    if (nextIdx < missionSteps.length) {
+      const nextSt = missionSteps[nextIdx];
+      const nextAgent = AGENTS[nextSt.idx];
+      // Physically WALK across the office to hand off the folder!
+      sendAgentWithHandoff(a, nextAgent, st.carry);
+      missionStepIdx = nextIdx;
+      stepElapsedMs = 0;
+      missionHalfLogged = false;
+      enterStep(nextIdx);
+    } else {
+      // Mission Complete!
+      const dp = deskPos(a);
+      spawnCelebration(dp.x, dp.y);
+      setTicker('LIVE DONE', `Reel ready: "${missionTopicObj.title.slice(0, 42)}"`);
+      localHistory.unshift({
+        title: missionTopicObj.title.slice(0, 56),
+        status: missionUpload ? 'published' : 'dry-run',
+        time: new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }),
+        meta: `1080×1920 • ${missionMode.toUpperCase()} • ${missionUpload ? 'IG LIVE' : 'Preview'}`
+      });
+      localHistory = localHistory.slice(0, 14);
+      localStorage.setItem('hq_history', JSON.stringify(localHistory));
+      // Send tired agents for coffee after mission!
+      AGENTS.forEach(ag => { if (ag.energy < 42) sendAgentForCoffee(ag, 'Long mission done — grabbing chai!'); });
+      missionRunning = false; missionPaused = false; missionStepIdx = -1;
+      syncControlBar();
+    }
+  }
+}
+
+async function triggerRealGitHubMission(mode, topic, upload) {
+  setTicker('CLOUD', `Sending order to ${CFG.repo}...`);
+  addLog(AGENTS[0], `CEO ordered cloud run: mode=${mode}, topic=${topic||'auto'}, upload=${upload}`);
+  try {
+    const resp = await fetch(`https://api.github.com/repos/${CFG.repo}/actions/workflows/${CFG.workflow}/dispatches`, {
+      method: 'POST',
+      headers: { 'Authorization': `Bearer ${CFG.token}`, 'Accept': 'application/vnd.github+json', 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ref: 'main', inputs: { mode, topic, upload: String(upload) } })
+    });
+    if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+    pollCount = 0;
+    pollLiveWorkflowRun();
+  } catch (err) {
+    addLog(AGENTS[0], `Cloud trigger failed (${err.message}). Running visual simulation!`);
+    isCloudMode = false; missionRunning = false;
+    startMission({ mode, topic, upload });
+  }
+}
+let pollCount = 0;
+async function pollLiveWorkflowRun() {
+  if (!missionRunning || !isCloudMode) return;
+  pollCount++;
+  try {
+    const r = await fetch(`https://api.github.com/repos/${CFG.repo}/actions/runs?per_page=1`, {
+      headers: { 'Authorization': `Bearer ${CFG.token}`, 'Accept': 'application/vnd.github+json' }
+    });
+    const run = ((await r.json()).workflow_runs || [])[0];
+    if (run && run.status !== 'completed') {
+      const idx = Math.min(4, Math.floor((pollCount - 1) / 3));
+      AGENTS.forEach((a, i) => {
+        if (i < idx) setAgentState(a, 'done', 100, 'Done on GitHub runner', 'Done ✅', run.html_url);
+        else if (i === idx) setAgentState(a, 'working', Math.min(92, 25+(pollCount%3)*28), `Live cloud run #${run.run_number}...`, 'Cloud working!', run.html_url);
+      });
+      setTicker('CLOUD LIVE', `Run #${run.run_number} (${run.status})`);
+      cloudPollTimer = setTimeout(pollLiveWorkflowRun, 6000);
+    } else if (run) {
+      const ok = run.conclusion === 'success';
+      AGENTS.forEach(a => setAgentState(a, ok ? 'done' : 'error', 100, `Run #${run.run_number}: ${run.conclusion}`, ok ? 'Shipped! 🎉' : 'Check log!', run.html_url));
+      if (ok) { const dp = deskPos(AGENTS[4]); spawnCelebration(dp.x, dp.y); }
+      setTicker(ok ? 'LIVE DONE' : 'FAILED', `Run #${run.run_number} ${run.conclusion}`);
+      missionRunning = false; isCloudMode = false; syncControlBar(); refreshGitHubRuns();
+    }
+  } catch (e) {
+    setTicker('ERROR', `Sync error: ${e.message}`);
+    missionRunning = false; isCloudMode = false; syncControlBar();
+  }
+}
+
+async function refreshGitHubRuns() {
+  const container = document.getElementById('runsContainer');
+  let html = '';
+  try {
+    const headers = { 'Accept': 'application/vnd.github+json' };
+    if (CFG.token) headers['Authorization'] = `Bearer ${CFG.token}`;
+    const r = await fetch(`https://api.github.com/repos/${CFG.repo}/actions/runs?per_page=5`, { headers });
+    if (r.ok) {
+      const runs = (await r.json()).workflow_runs || [];
+      if (runs.length) {
+        html += `<div style="font-size:10.5px;font-weight:800;color:var(--cyan);margin-bottom:6px;">LIVE GITHUB ACTIONS (${CFG.repo})</div>`;
+        runs.forEach(run => {
+          const ok = run.conclusion === 'success';
+          const bg = run.status !== 'completed' ? 'rgba(245,185,66,0.2)' : ok ? 'rgba(16,185,129,0.2)' : 'rgba(239,68,68,0.2)';
+          const fg = run.status !== 'completed' ? '#f5b942' : ok ? '#10b981' : '#ef4444';
+          html += `<div class="card" onclick="openExternal('${run.html_url}')" style="cursor:pointer;"><div class="run-row"><div><div class="run-title">Run #${run.run_number} • ${escapeHtml(run.display_title||run.name)}</div><div class="run-sub">${new Date(run.created_at).toLocaleString('en-IN')} • ${run.event}</div></div><span class="badge-sm" style="background:${bg};color:${fg}">${run.status==='completed'?(run.conclusion||'done').toUpperCase():'LIVE'}</span></div></div>`;
+        });
+      }
+    }
+  } catch(e) {}
+  html += `<div style="font-size:10.5px;font-weight:800;color:var(--gold);margin:10px 0 6px;">OFFICE MISSION LOG</div>`;
+  html += localHistory.map(h => `<div class="card"><div class="run-row"><div><div class="run-title">${escapeHtml(h.title)}</div><div class="run-sub">${escapeHtml(h.meta)} • ${escapeHtml(h.time)}</div></div><span class="badge-sm" style="background:rgba(245,185,66,0.16);color:#f5b942">${h.status.toUpperCase()}</span></div></div>`).join('');
+  container.innerHTML = html;
+}
+
+// =========================================================================
+// 60FPS ANIMATED 2.5D OFFICE + WALKING CHARACTERS
+// =========================================================================
+const canvas = document.getElementById('officeCanvas');
+const ctx = canvas.getContext('2d');
+let cw = 390, ch = 640, dpr = 1;
+function resizeCanvas() {
+  const rect = canvas.parentElement.getBoundingClientRect();
+  dpr = Math.min(2.5, window.devicePixelRatio || 1);
+  cw = Math.max(300, rect.width); ch = Math.max(360, rect.height);
+  canvas.width = Math.round(cw * dpr); canvas.height = Math.round(ch * dpr);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+window.addEventListener('resize', resizeCanvas); resizeCanvas();
+
+function roundRect(x, y, w, h, r) {
+  ctx.beginPath(); ctx.moveTo(x+r, y);
+  ctx.arcTo(x+w, y, x+w, y+h, r); ctx.arcTo(x+w, y+h, x, y+h, r);
+  ctx.arcTo(x, y+h, x, y, r); ctx.arcTo(x, y, x+w, y, r); ctx.closePath();
+}
+
+function drawOfficeEnvironment(t) {
+  const wallH = ch * 0.265;
+  const wg = ctx.createLinearGradient(0, 0, 0, wallH);
+  wg.addColorStop(0, '#0f172a'); wg.addColorStop(1, '#1c2640');
+  ctx.fillStyle = wg; ctx.fillRect(0, 0, cw, wallH);
+  ctx.fillStyle = '#2d1f18'; ctx.fillRect(0, wallH - 11, cw, 11);
+  ctx.fillStyle = 'rgba(245,185,66,0.28)'; ctx.fillRect(0, wallH - 13, cw, 2);
+
+  // HQ Sign
+  const sx = cw * 0.5, sy = 56;
+  ctx.save();
+  ctx.fillStyle = 'rgba(10,14,24,0.92)';
+  ctx.strokeStyle = missionPaused ? '#ef4444' : missionRunning ? '#f5b942' : 'rgba(56,189,248,0.55)';
+  ctx.lineWidth = 1.8;
+  roundRect(sx - 92, sy - 11, 184, 22, 8); ctx.fill(); ctx.stroke();
+  ctx.font = '800 10px sans-serif'; ctx.textAlign = 'center';
+  ctx.fillStyle = missionPaused ? '#fca5a5' : missionRunning ? '#f5b942' : '#bae6fd';
+  ctx.fillText(missionPaused ? '⏸ HQ PAUSED' : 'ITIHAS X NEWS • AI HQ', sx, sy + 3.5);
+  ctx.restore();
+
+  // Dynamic Skyline Window
+  const hr = new Date().getHours();
+  const isNight = hr >= 19 || hr < 6;
+  const isSunset = (hr >= 17 && hr < 19) || (hr >= 6 && hr < 8);
+  const wx = 18, wy = 78, ww = cw - 72, wh = Math.max(58, wallH - 102);
+  roundRect(wx, wy, ww, wh, 10); ctx.save(); ctx.clip();
+  const sky = ctx.createLinearGradient(0, wy, 0, wy + wh);
+  if (isNight) { sky.addColorStop(0, '#090d20'); sky.addColorStop(1, '#1e2952'); }
+  else if (isSunset) { sky.addColorStop(0, '#2a1a4e'); sky.addColorStop(0.55, '#c24159'); sky.addColorStop(1, '#f59e0b'); }
+  else { sky.addColorStop(0, '#0ea5e9'); sky.addColorStop(1, '#bae6fd'); }
+  ctx.fillStyle = sky; ctx.fillRect(wx, wy, ww, wh);
+  if (isNight) {
+    ctx.fillStyle = 'rgba(255,255,255,0.85)';
+    for (let i=0;i<14;i++) {
+      ctx.globalAlpha = 0.35 + 0.65*(0.5 + 0.5*Math.sin(t*2 + i*1.7));
+      ctx.fillRect(wx + ((i*53+17)%ww), wy + ((i*23+9)%(wh*0.55)), 2, 2);
+    }
+    ctx.globalAlpha = 1; ctx.fillStyle = '#fef3c7';
+    ctx.beginPath(); ctx.arc(wx + ww*0.80, wy + wh*0.30, 9, 0, Math.PI*2); ctx.fill();
+  } else {
+    ctx.fillStyle = '#fde68a';
+    ctx.beginPath(); ctx.arc(wx + ww*0.80, wy + wh*0.32, 11, 0, Math.PI*2); ctx.fill();
+  }
+  ctx.fillStyle = isNight ? '#0b1022' : '#1e293b';
+  [0.04,0.14,0.23,0.35,0.44,0.55,0.66,0.77,0.88].forEach((bp, i) => {
+    const bx = wx + bp*ww, bw = ww*(0.068 + (i%3)*0.02), bh = wh*(0.30 + ((i*37)%42)/100);
+    ctx.fillRect(bx, wy + wh - bh, bw, bh);
+    ctx.fillStyle = 'rgba(253,224,71,0.58)';
+    for (let r=0;r<3;r++) for (let c=0;c<2;c++) if ((i+r+c)%2===0) ctx.fillRect(bx+4+c*6, wy+wh-bh+5+r*8, 3, 4);
+    ctx.fillStyle = isNight ? '#0b1022' : '#1e293b';
+  });
+  ctx.restore();
+  ctx.strokeStyle = '#334155'; ctx.lineWidth = 3.5; roundRect(wx, wy, ww, wh, 10); ctx.stroke();
+  ctx.lineWidth = 2; ctx.beginPath();
+  ctx.moveTo(wx + ww*0.33, wy); ctx.lineTo(wx + ww*0.33, wy+wh);
+  ctx.moveTo(wx + ww*0.66, wy); ctx.lineTo(wx + ww*0.66, wy+wh); ctx.stroke();
+
+  // Wall clock
+  const clkX = cw - 28, clkY = wy + wh*0.5;
+  ctx.fillStyle = '#0f172a'; ctx.strokeStyle = '#f5b942'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.arc(clkX, clkY, 15, 0, Math.PI*2); ctx.fill(); ctx.stroke();
+  const now = new Date();
+  const ma = (now.getMinutes()/60)*Math.PI*2 - Math.PI/2;
+  const ha = ((now.getHours()%12)/12)*Math.PI*2 - Math.PI/2;
+  ctx.strokeStyle = '#f8fafc'; ctx.lineWidth = 1.8;
+  ctx.beginPath(); ctx.moveTo(clkX, clkY); ctx.lineTo(clkX + Math.cos(ha)*7, clkY + Math.sin(ha)*7); ctx.stroke();
+  ctx.strokeStyle = '#f5b942'; ctx.lineWidth = 1.4;
+  ctx.beginPath(); ctx.moveTo(clkX, clkY); ctx.lineTo(clkX + Math.cos(ma)*10, clkY + Math.sin(ma)*10); ctx.stroke();
+
+  // Floor
+  const fg = ctx.createLinearGradient(0, wallH, 0, ch);
+  fg.addColorStop(0, '#1e1b26'); fg.addColorStop(0.5, '#171a29'); fg.addColorStop(1, '#0e1320');
+  ctx.fillStyle = fg; ctx.fillRect(0, wallH, cw, ch - wallH);
+  ctx.strokeStyle = 'rgba(255,255,255,0.035)'; ctx.lineWidth = 1;
+  for (let y = wallH; y < ch; y += 34) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(cw, y); ctx.stroke(); }
+  for (let i = -4; i <= 10; i++) {
+    ctx.beginPath(); ctx.moveTo(cw*(i/8), wallH); ctx.lineTo(cw*(0.5 + (i/8 - 0.5)*1.65), ch); ctx.stroke();
+  }
+
+  // Carpet
+  roundRect(cw*0.06, wallH + 10, cw*0.88, ch*0.56, 22);
+  ctx.fillStyle = 'rgba(30,41,66,0.54)'; ctx.fill();
+  ctx.strokeStyle = 'rgba(245,185,66,0.18)'; ctx.lineWidth = 1.5; ctx.stroke();
+
+  // Server rack
+  const rx = 8, ry = wallH + 6;
+  roundRect(rx, ry, 22, 42, 4); ctx.fillStyle = '#0f172a'; ctx.fill();
+  ctx.strokeStyle = '#334155'; ctx.lineWidth = 1.4; ctx.stroke();
+  for (let i=0;i<4;i++) {
+    const blink = Math.sin(t * (missionRunning && !missionPaused ? 8*speedMult : 2.2) + i*2.1) > 0;
+    ctx.fillStyle = blink ? (i%2===0 ? '#10b981' : '#38bdf8') : '#1e293b';
+    ctx.fillRect(rx+4, ry+6+i*8, 4, 3.5);
+    ctx.fillStyle = 'rgba(255,255,255,0.14)'; ctx.fillRect(rx+10, ry+7+i*8, 8, 2);
+  }
+
+  // Chai / Coffee machine (break zone!)
+  const cmx = cw - 30, cmy = wallH + 8;
+  roundRect(cmx, cmy, 24, 34, 4); ctx.fillStyle = '#451a03'; ctx.fill();
+  ctx.strokeStyle = '#f59e0b'; ctx.lineWidth = 1.4; ctx.stroke();
+  ctx.fillStyle = '#fef3c7'; ctx.fillRect(cmx+8, cmy+21, 8, 8);
+  ctx.font = '800 7.5px sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#fde68a';
+  ctx.fillText('CHAI', cmx + 12, cmy + 13);
+  if (Math.random() < 0.08) smoke.push({ x: cmx + 12, y: cmy + 19, vy: -0.45, life: 1, r: 2.2 });
+
+  drawPlant(20, ch*0.66, t); drawPlant(cw - 20, ch*0.66, t + 1.4);
+
+  // Pipeline conduits
+  PIPELINE_LINKS.forEach(([fi, ti]) => {
+    const p1 = deskPos(AGENTS[fi]), p2 = deskPos(AGENTS[ti]);
+    const active = (AGENTS[fi].status === 'done' || AGENTS[ti].status === 'working') && !missionPaused;
+    ctx.save(); ctx.beginPath();
+    ctx.moveTo(p1.x, p1.y + 8);
+    ctx.quadraticCurveTo((p1.x+p2.x)/2, Math.min(p1.y,p2.y) + 34, p2.x, p2.y + 8);
+    ctx.strokeStyle = active ? 'rgba(245,185,66,0.58)' : 'rgba(148,163,184,0.18)';
+    ctx.lineWidth = active ? 3 : 2;
+    ctx.setLineDash([6, 6]); ctx.lineDashOffset = active ? -t * 36 * speedMult : 0; ctx.stroke(); ctx.restore();
+  });
+}
+
+function drawPlant(x, y, t) {
+  const sway = Math.sin(t * 1.4) * 2.2;
+  ctx.fillStyle = '#9a3412'; roundRect(x - 10, y, 20, 16, 4); ctx.fill();
+  ctx.fillStyle = '#15803d';
+  [-9, 0, 9].forEach((dx, i) => {
+    ctx.beginPath(); ctx.ellipse(x + dx + sway*(i===1?1:0.6), y - 6 - (i===1?5:0), 7, 11, dx/14, 0, Math.PI*2); ctx.fill();
+  });
+}
+
+function drawMonitorScreen(type, x, y, w, h, working, color, t) {
+  ctx.save(); roundRect(x, y, w, h, 3);
+  ctx.fillStyle = working ? '#07111f' : '#0f172a'; ctx.fill(); ctx.clip();
+  const mt = t * (missionPaused ? 0 : speedMult);
+  if (type === 'news') {
+    for (let i=0;i<4;i++) {
+      const ly = y + 5 + ((i*6 + (working ? mt*16 : 0)) % (h-4));
+      ctx.fillStyle = i===0 ? color : 'rgba(203,213,225,0.45)';
+      ctx.fillRect(x+4, ly, w*(0.55 + (i%2)*0.28), 2.5);
+    }
+  } else if (type === 'script') {
+    for (let i=0;i<(working?5:3);i++) {
+      const prog = working ? Math.max(0.2, Math.sin(mt*3 + i)*0.5 + 0.5) : 0.7;
+      ctx.fillStyle = i===0 ? '#f5b942' : color;
+      ctx.fillRect(x+4, y+5+i*5, (w-10)*prog, 2.2);
+    }
+  } else if (type === 'audio') {
+    for (let i=0;i<7;i++) {
+      const amp = working ? (0.25 + 0.7*Math.abs(Math.sin(mt*7 + i*0.9))) : 0.16;
+      const bh = amp*(h-8);
+      ctx.fillStyle = i%2===0 ? color : '#f5b942';
+      ctx.fillRect(x+5+i*6, y+h-4-bh, 4, bh);
+    }
+  } else if (type === 'video') {
+    ctx.fillStyle = '#1e293b'; ctx.fillRect(x+6, y+3, 14, h-6);
+    ctx.fillStyle = color;
+    ctx.fillRect(x+8, y + 5 + (working ? ((mt*18)%(h-14)) : 4), 10, 5);
+    ctx.fillStyle = '#38bdf8'; ctx.fillRect(x+24, y+7, working ? 14+Math.sin(mt*4)*6 : 12, 3);
+    ctx.fillStyle = '#f472b6'; ctx.fillRect(x+24, y+13, working ? 18 : 10, 3);
+    ctx.fillStyle = '#10b981'; ctx.fillRect(x+24, y+19, working ? 16 : 8, 3);
+  } else {
+    ctx.fillStyle = working ? '#10b981' : '#334155';
+    ctx.fillRect(x+5, y+h-8, (w-10)*(working?((mt*0.5)%1):0.45), 4);
+    ctx.fillStyle = color;
+    ctx.beginPath(); ctx.arc(x+w/2, y+h*0.38-(working?Math.sin(mt*5)*2:0), 5, 0, Math.PI*2); ctx.fill();
+  }
+  ctx.restore();
+}
+
+function drawCharacterSprite(agent, cx, cy, t, isWalking) {
+  const working = agent.status === 'working' && !missionPaused;
+  const done = agent.status === 'done';
+
+  // Walking legs animation!
+  if (isWalking) {
+    const legSwing = Math.sin(agent.walkPhase) * 6;
+    ctx.fillStyle = '#0f172a';
+    roundRect(cx - 8, cy + 22 + legSwing*0.3, 6, 12, 3); ctx.fill();
+    roundRect(cx + 2, cy + 22 - legSwing*0.3, 6, 12, 3); ctx.fill();
+  }
+
+  // Torso
+  ctx.fillStyle = agent.shirt;
+  roundRect(cx - 13, cy + 5, 26, 22, 8); ctx.fill();
+  // Head
+  ctx.fillStyle = agent.skin;
+  ctx.beginPath(); ctx.arc(cx, cy - 4, 12.5, 0, Math.PI*2); ctx.fill();
+  // Hair
+  ctx.fillStyle = agent.hair;
+  ctx.beginPath(); ctx.arc(cx, cy - 7, 13, Math.PI, Math.PI*2); ctx.fill();
+  if (agent.style === 'ponytail') { ctx.beginPath(); ctx.ellipse(cx - 12, cy - 4, 5, 8.5, -0.35, 0, Math.PI*2); ctx.fill(); }
+  else if (agent.style === 'bun') { ctx.beginPath(); ctx.arc(cx, cy - 20, 6.5, 0, Math.PI*2); ctx.fill(); }
+  else if (agent.style === 'cap') {
+    ctx.fillStyle = '#f5b942';
+    ctx.beginPath(); ctx.arc(cx, cy - 9, 13, Math.PI, Math.PI*2); ctx.fill();
+    ctx.fillRect(cx - 11, cy - 10, 26, 4);
+  }
+  if (agent.headphones) {
+    ctx.strokeStyle = '#f472b6'; ctx.lineWidth = 2.8;
+    ctx.beginPath(); ctx.arc(cx, cy - 4, 14, Math.PI*1.05, Math.PI*1.95); ctx.stroke();
+    ctx.fillStyle = '#f472b6'; ctx.fillRect(cx-16, cy-6, 4, 8); ctx.fillRect(cx+12, cy-6, 4, 8);
+  }
+  // Eyes (sleepy when tired!)
+  const sleepy = agent.energy < 38 || agent.status === 'break';
+  const blink = (Math.floor(t*2 + agent.deskRel.x*13) % 7) === 0 && (t % 0.5) < 0.12;
+  ctx.fillStyle = '#0f172a';
+  if (blink || sleepy) {
+    ctx.fillRect(cx - 4, cy - 3, 4, 1.5); ctx.fillRect(cx + 3, cy - 3, 4, 1.5);
+  } else {
+    ctx.fillRect(cx - 3.5, cy - 4.5, 2.5, 3); ctx.fillRect(cx + 3.5, cy - 4.5, 2.5, 3);
+  }
+  if (agent.glasses) {
+    ctx.strokeStyle = '#e2e8f0'; ctx.lineWidth = 1.2;
+    ctx.strokeRect(cx - 5.5, cy - 6, 5.5, 5); ctx.strokeRect(cx + 2, cy - 6, 5.5, 5);
+  }
+  if (agent.beard) {
+    ctx.fillStyle = '#1e293b'; ctx.beginPath(); ctx.arc(cx, cy + 1.5, 7.5, 0.2, Math.PI - 0.2); ctx.fill();
+  }
+  if (done) {
+    ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 1.4;
+    ctx.beginPath(); ctx.arc(cx + 1, cy + 1, 4, 0.15, Math.PI - 0.15); ctx.stroke();
+  }
+  // Carrying folder / coffee icon while walking!
+  if (agent.carrying) {
+    ctx.font = '14px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText(agent.carrying, cx + 16, cy + 15);
+  }
+}
+
+function drawDeskFurniture(agent, t) {
+  const { x, y } = deskPos(agent);
+  const working = agent.status === 'working' && !missionPaused;
+  const done = agent.status === 'done';
+  const dw = Math.min(144, cw * 0.38);
+  const seat = seatPos(agent);
+
+  // Aura
+  if (working || done) {
+    ctx.save();
+    const glowR = dw * 0.62 + (working ? Math.sin(t*5)*6 : 0);
+    const ag = ctx.createRadialGradient(x, y, 8, x, y, glowR);
+    ag.addColorStop(0, working ? `${agent.color}48` : 'rgba(16,185,129,0.30)');
+    ag.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = ag; ctx.beginPath(); ctx.ellipse(x, y + 6, glowR, glowR*0.56, 0, 0, Math.PI*2); ctx.fill(); ctx.restore();
+  }
+
+  // Empty chair back behind desk
+  ctx.fillStyle = '#0f172a';
+  roundRect(seat.x - 17, seat.y - 16, 34, 32, 9); ctx.fill();
+  ctx.strokeStyle = working ? `${agent.color}88` : 'rgba(255,255,255,0.08)';
+  ctx.lineWidth = 1.2; ctx.stroke();
+
+  // If seated (not walking), draw character right here behind the desk!
+  if (!agent.walker) {
+    const bob = working ? Math.sin(t*14*speedMult + agent.deskRel.x*10)*2.2 : Math.sin(t*2 + agent.deskRel.y*8)*1.0;
+    drawCharacterSprite(agent, seat.x, seat.y + bob, t, false);
+  }
+
+  // Desk slab
+  const dx = x - dw/2, dy = y - 1, dh = 26;
+  ctx.fillStyle = 'rgba(0,0,0,0.48)'; roundRect(dx + 4, dy + dh + 2, dw - 8, 8, 4); ctx.fill();
+  ctx.fillStyle = '#291c16'; roundRect(dx + 3, dy + dh - 6, dw - 6, 11, 4); ctx.fill();
+  const dg = ctx.createLinearGradient(dx, dy, dx, dy + dh);
+  dg.addColorStop(0, '#624130'); dg.addColorStop(1, '#3d281e');
+  ctx.fillStyle = dg; roundRect(dx, dy, dw, dh, 7); ctx.fill();
+  ctx.strokeStyle = working ? agent.color : 'rgba(255,255,255,0.18)'; ctx.lineWidth = working ? 2 : 1; ctx.stroke();
+
+  // Monitor
+  const mw = 52, mh = 31, mx = x + dw*0.04, my = y - 22;
+  if (working) {
+    ctx.fillStyle = `${agent.color}22`; ctx.beginPath(); ctx.ellipse(mx + mw/2, y + 6, 32, 9, 0, 0, Math.PI*2); ctx.fill();
+  }
+  ctx.fillStyle = '#0f172a'; roundRect(mx - 2, my - 2, mw + 4, mh + 4, 4); ctx.fill();
+  ctx.strokeStyle = working ? agent.color : '#64748b'; ctx.lineWidth = 1.6; ctx.stroke();
+  drawMonitorScreen(agent.monitorType, mx, my, mw, mh, working, agent.color, t);
+  ctx.fillStyle = '#334155'; ctx.fillRect(mx + mw/2 - 4, y + 8, 8, 4);
+
+  // Keyboard & hands when seated
+  ctx.fillStyle = '#1e293b'; roundRect(seat.x - 14, y + 6, 28, 8, 2); ctx.fill();
+  if (!agent.walker) {
+    ctx.fillStyle = agent.skin;
+    const hl = working ? Math.sin(t*28*speedMult)*2.2 : 0;
+    const hr = working ? Math.cos(t*28*speedMult)*2.2 : 0;
+    ctx.beginPath(); ctx.arc(seat.x - 7, y + 12 + hl, 3.0, 0, Math.PI*2); ctx.fill();
+    ctx.beginPath(); ctx.arc(seat.x + 7, y + 12 + hr, 3.0, 0, Math.PI*2); ctx.fill();
+  }
+
+  // Chai mug
+  ctx.fillStyle = '#fef3c7'; ctx.fillRect(dx + 8, dy + 8, 7, 8);
+  if (working && Math.random() < 0.04) smoke.push({ x: dx + 11.5, y: dy + 6, vy: -0.35, life: 0.9, r: 2 });
+
+  // Nameplate + tiny Energy bar + Task progress bar
+  const ny = y + 39;
+  const plateTxt = `${agent.name} • ${agent.id.toUpperCase()}`;
+  ctx.font = '800 9px sans-serif'; ctx.textAlign = 'center';
+  const ptw = ctx.measureText(plateTxt).width + 14;
+  ctx.fillStyle = 'rgba(8,12,22,0.90)';
+  ctx.strokeStyle = working ? `${agent.color}cc` : agent.status==='break' ? '#f97316' : done ? 'rgba(16,185,129,0.8)' : 'rgba(255,255,255,0.12)';
+  ctx.lineWidth = 1; roundRect(x - ptw/2, ny - 9, ptw, 15, 7.5); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#f8fafc'; ctx.fillText(plateTxt, x, ny + 1.5);
+
+  // Energy bar always subtly shown beneath nameplate
+  const ew = dw * 0.62;
+  ctx.fillStyle = 'rgba(255,255,255,0.10)'; roundRect(x - ew/2, ny + 9, ew, 3.2, 2); ctx.fill();
+  ctx.fillStyle = agent.energy < 38 ? '#ef4444' : agent.energy < 62 ? '#f59e0b' : '#10b981';
+  roundRect(x - ew/2, ny + 9, ew * (agent.energy/100), 3.2, 2); ctx.fill();
+
+  if (agent.progress > 0 && agent.progress < 100) {
+    ctx.fillStyle = agent.color;
+    roundRect(x - ew/2, ny + 14, ew * (agent.progress/100), 3.2, 2); ctx.fill();
+  }
+
+  // Bubble above seated agent
+  if (!agent.walker && (working || done || agent.energy < 38)) {
+    const btxt = agent.energy < 38 && !working ? '😴 Thak gaya!' : agent.bubble;
+    const bx = x, by = y - 58 + Math.sin(t*3 + agent.deskRel.x*7)*2;
+    ctx.font = '700 9.5px sans-serif';
+    const bw = Math.min(138, Math.max(70, ctx.measureText(btxt).width + 16));
+    ctx.fillStyle = working ? 'rgba(10,16,30,0.96)' : agent.energy<38 ? 'rgba(124,45,18,0.95)' : 'rgba(6,78,59,0.96)';
+    ctx.strokeStyle = working ? agent.color : agent.energy<38 ? '#fb923c' : '#10b981';
+    ctx.lineWidth = 1.4; roundRect(bx - bw/2, by - 11, bw, 19, 8); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#f8fafc'; ctx.fillText(btxt, bx, by + 1.5);
+  }
+}
+
+function updateWalkers(dtSec, t) {
+  AGENTS.forEach(a => {
+    if (!a.walker) return;
+    if (missionPaused) return;
+    if (a.coffeeTimer > 0) {
+      a.coffeeTimer -= dtSec * speedMult;
+      a.energy = Math.min(100, a.energy + dtSec * speedMult * 26);
+      if (a.coffeeTimer <= 0) {
+        a.coffeeTimer = 0;
+        a.energy = 100;
+        a.bubble = '⚡ Full energy!';
+        addLog(a, 'Chai pi kar full energy ho gayi! Walking back to desk.');
+        const home = seatPos(a);
+        walkTo(a, home.x, home.y, 'returning', null, () => {
+          a.walker = null; a.carrying = null;
+          if (a.prevStatusBeforeBreak === 'working' && missionRunning) {
+            a.status = 'working'; a.bubble = 'Back to work!';
+          } else {
+            a.status = a.prevStatusBeforeBreak === 'done' ? 'done' : 'idle';
+          }
+          updateRosterUI();
+          if (selectedAgentId === a.id) updateDrawer();
+        });
+      }
+      return;
+    }
+
+    const dx = a.walker.tx - a.px;
+    const dy = a.walker.ty - a.py;
+    const dist = Math.hypot(dx, dy);
+    const spd = 115 * speedMult;
+    if (dist <= spd * dtSec + 2) {
+      a.px = a.walker.tx; a.py = a.walker.ty;
+      const cb = a.walker.onArrive;
+      a.walker.onArrive = null;
+      if (cb) cb();
+    } else {
+      a.px += (dx / dist) * spd * dtSec;
+      a.py += (dy / dist) * spd * dtSec;
+      a.walkPhase += dtSec * 14 * speedMult;
+    }
+  });
+}
+
+function drawWalkingAgents(t) {
+  AGENTS.forEach(a => {
+    if (!a.walker) return;
+    const bob = a.coffeeTimer > 0 ? Math.sin(t*5)*1.2 : Math.abs(Math.sin(a.walkPhase))*3.2;
+    // Soft floor shadow
+    ctx.fillStyle = 'rgba(0,0,0,0.38)';
+    ctx.beginPath(); ctx.ellipse(a.px, a.py + 31, 14, 5, 0, 0, Math.PI*2); ctx.fill();
+    drawCharacterSprite(a, a.px, a.py - bob, t, a.coffeeTimer <= 0);
+
+    // Floating bubble follows walking agent!
+    ctx.font = '700 9.5px sans-serif'; ctx.textAlign = 'center';
+    const bw = Math.min(130, Math.max(66, ctx.measureText(a.bubble).width + 14));
+    ctx.fillStyle = a.status==='break' ? 'rgba(124,45,18,0.96)' : 'rgba(10,16,30,0.96)';
+    ctx.strokeStyle = a.status==='break' ? '#f59e0b' : a.color;
+    ctx.lineWidth = 1.4; roundRect(a.px - bw/2, a.py - 38, bw, 18, 8); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#f8fafc'; ctx.fillText(a.bubble, a.px, a.py - 26);
+  });
+}
+
+function drawCeoLounge() {
+  const x = cw * 0.5, y = ch - 116;
+  ctx.fillStyle = 'rgba(245,185,66,0.10)'; ctx.strokeStyle = 'rgba(245,185,66,0.48)'; ctx.lineWidth = 1.4;
+  roundRect(x - 66, y - 10, 132, 23, 11.5); ctx.fill(); ctx.stroke();
+  ctx.font = '900 9.5px sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#f5b942';
+  ctx.fillText('👑 CEO VIEW • LIVE', x, y + 4.5);
+}
+
+let lastNow = performance.now();
+function frame(nowMs) {
+  const dtMs = Math.min(60, Math.max(1, nowMs - lastNow));
+  const dtSec = dtMs / 1000;
+  lastNow = nowMs;
+  const t = nowMs / 1000;
+
+  tickMission(dtMs);
+  updateWalkers(dtSec, t);
+
+  ctx.clearRect(0, 0, cw, ch);
+  drawOfficeEnvironment(t);
+  AGENTS.forEach(a => drawDeskFurniture(a, t));
+  drawWalkingAgents(t);
+  drawCeoLounge();
+
+  if (!missionPaused && AGENTS.some(a => a.status === 'working') && nowMs - lastTypeSfx > (240 / speedMult) + Math.random()*150) {
+    playTypeTick(); lastTypeSfx = nowMs;
+  }
+
+  // Flying data / idea packets
+  for (let i = packets.length - 1; i >= 0; i--) {
+    const pk = packets[i];
+    pk.t += pk.speed * (missionPaused ? 0 : speedMult);
+    if (pk.t >= 1) { packets.splice(i, 1); continue; }
+    const p1 = pk.fromPt || deskPos(AGENTS[pk.from]);
+    const p2 = deskPos(AGENTS[pk.to]);
+    const mx = (p1.x + p2.x)/2, my = Math.min(p1.y, p2.y) + 28;
+    const u = 1 - pk.t;
+    const px = u*u*p1.x + 2*u*pk.t*mx + pk.t*pk.t*p2.x;
+    const py = u*u*p1.y + 2*u*pk.t*my + pk.t*pk.t*p2.y;
+    ctx.save(); ctx.fillStyle = pk.color; ctx.shadowColor = pk.color; ctx.shadowBlur = 12;
+    ctx.beginPath(); ctx.arc(px, py, 6, 0, Math.PI*2); ctx.fill();
+    ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(px, py, 2.5, 0, Math.PI*2); ctx.fill(); ctx.restore();
+  }
+
+  for (let i = smoke.length - 1; i >= 0; i--) {
+    const s = smoke[i];
+    s.y += s.vy; s.x += Math.sin(t*3 + i)*0.22; s.life -= 0.016; s.r += 0.04;
+    if (s.life <= 0) { smoke.splice(i, 1); continue; }
+    ctx.fillStyle = `rgba(226,232,240,${s.life*0.25})`;
+    ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, Math.PI*2); ctx.fill();
+  }
+
+  if (rocket) {
+    rocket.y += rocket.vy; rocket.vy -= 0.16; rocket.alpha -= 0.012;
+    ctx.save(); ctx.globalAlpha = Math.max(0, rocket.alpha);
+    ctx.font = '26px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('🚀', rocket.x, rocket.y); ctx.restore();
+    if (rocket.alpha <= 0) rocket = null;
+  }
+
+  for (let i = confetti.length - 1; i >= 0; i--) {
+    const c = confetti[i];
+    c.x += c.vx; c.y += c.vy; c.vy += 0.14; c.life -= 0.018;
+    if (c.life <= 0) { confetti.splice(i, 1); continue; }
+    ctx.save(); ctx.globalAlpha = c.life; ctx.fillStyle = c.color;
+    ctx.fillRect(c.x, c.y, c.size, c.size); ctx.restore();
+  }
+
+  requestAnimationFrame(frame);
+}
+
+// Tap on desk OR walking agent to open Inspector!
+canvas.addEventListener('pointerdown', (e) => {
+  const rect = canvas.getBoundingClientRect();
+  const px = e.clientX - rect.left, py = e.clientY - rect.top;
+  for (const a of AGENTS) {
+    const hitX = a.walker ? a.px : deskPos(a).x;
+    const hitY = a.walker ? a.py : deskPos(a).y;
+    if (Math.abs(px - hitX) < 70 && Math.abs(py - hitY) < 58) { openAgent(a.id); return; }
+  }
+});
+
+// Subtle idle office life: occasionally show a spontaneous coffee break even when idle!
+setInterval(() => {
+  if (!missionRunning && Math.random() < 0.18) {
+    const low = AGENTS.find(a => !a.walker && a.energy < 72);
+    if (low) sendAgentForCoffee(low, 'Quick idle chai recharge!');
+  }
+}, 9000);
+
+setInterval(() => {
+  document.getElementById('clockTxt').textContent =
+    new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true });
+}, 1000);
+document.getElementById('clockTxt').textContent =
+  new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true });
+
+updateModeBadge(); updateRosterUI(); persistIdeas(); syncControlBar();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
